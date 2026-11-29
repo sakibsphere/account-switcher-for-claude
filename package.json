@@ -23,6 +23,9 @@
   "license": "MIT",
   "private": true,
   "main": "dist/main/main/index.js",
+  "engines": {
+    "node": ">=22.12"
+  },
   "scripts": {
     "dev": "node scripts/dev.mjs",
     "dev:web": "vite",

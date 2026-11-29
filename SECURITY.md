@@ -21,5 +21,6 @@ Out of scope:
 ## Design commitments
 
 - The app never touches Claude's cookies or tokens. Each account is a separate Claude profile folder, and Claude encrypts its sign-in with the operating system keychain.
-- No telemetry. The only network access is the update check against this repository's GitHub Releases, and every download is verified against the SHA-512 in the release feed before it installs. It can be turned off in Settings.
+- No telemetry. The only network access is the update check against this repository's GitHub Releases. It can be turned off in Settings.
+- Updates (Windows and AppImage) are checksum-checked, not signature-checked: each download must match the SHA-512 in `latest.yml` from the same GitHub release before it installs. Builds are not code-signed yet, so this protects against corrupted or swapped downloads but not against someone who can publish a release on this repository. Signed builds are planned.
 - The UI runs sandboxed, with context isolation and a strict Content-Security-Policy.

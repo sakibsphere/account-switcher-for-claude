@@ -65,12 +65,13 @@ Your usual Claude sign-in stays as the "Main" account, started with no extra fla
 | What | How |
 | --- | --- |
 | Sign-in data | Never read, copied, exported or uploaded. Claude keeps it encrypted with the OS keychain (DPAPI, macOS Keychain, libsecret), so a profile folder copied to another computer or user does not work. |
-| Network | Only the update check: the app reads the release feed on GitHub every 6 hours and downloads a new version from there. Each download is checked against the SHA-512 in the feed before it installs. Turn it off under Settings > Updates. No analytics. |
+| Network | Only the update check: the app reads the release feed on GitHub every 6 hours and downloads a new version from there. Turn it off under Settings > Updates. No analytics. |
+| Updates | Checksum-checked, not signature-checked: each download must match the SHA-512 in that release's `latest.yml` before it installs. Builds are not code-signed yet; signed builds are planned. |
 | App window | Sandboxed, context isolation on, no Node access, strict Content-Security-Policy. Navigation, new windows, webviews and all web permissions are blocked. |
 | Main process | A fixed list of calls. Each one checks which page sent it and validates every argument. Account ids are random UUIDs, so they can never point outside the profiles folder. |
 | Files | `profiles.json` holds only names, icons, colors and timestamps. Saves are atomic, and a failed save changes nothing. Unreadable or partly invalid files are backed up before anything is overwritten. |
 | Removing an account | Its folder goes to the system trash and is never hard-deleted. Removal is refused while that account's window is open. |
-| Antivirus | Every build is scanned with Microsoft Defender before release. The installer is per-user and needs no admin rights. |
+| Installer | Per-user install that needs no admin rights. Builds come only from this repository's GitHub Actions runners. |
 
 See [SECURITY.md](SECURITY.md) to report a vulnerability.
 
@@ -98,7 +99,7 @@ If Claude isn't found, choose its location in **Settings**. A plain `claude` on 
 
 ## Development
 
-Requires Node.js 20 or newer.
+Requires Node.js 22.12 or newer.
 
 ```bash
 npm install
@@ -129,14 +130,15 @@ Write the notes in `release-notes/<tag>.md` (for example `release-notes/v0.1.3.m
 | Secret | For |
 | --- | --- |
 | `AZURE_SIGNING_ENDPOINT`, `AZURE_SIGNING_ACCOUNT`, `AZURE_SIGNING_PROFILE`, `AZURE_SIGNING_PUBLISHER`, `AZURE_TENANT_ID`, `AZURE_CLIENT_ID`, `AZURE_CLIENT_SECRET` | Windows signing with Azure Artifact Signing (recommended) |
-| `CSC_LINK`, `CSC_KEY_PASSWORD` | Or a code-signing certificate file (Windows), or the Developer ID certificate (macOS runner) |
+| `WIN_CSC_LINK`, `WIN_CSC_KEY_PASSWORD` | Or a code-signing certificate file (Windows job only) |
+| `CSC_LINK`, `CSC_KEY_PASSWORD` | The Developer ID certificate (macOS job only) |
 | `APPLE_ID`, `APPLE_APP_SPECIFIC_PASSWORD`, `APPLE_TEAM_ID` | macOS notarization |
 
 Options: Azure Artifact Signing (about US$10 a month; individuals are eligible in some countries, including Canada and the US), free signing for open-source projects through the SignPath Foundation, or an OV certificate from a certificate authority. macOS needs an Apple Developer account.
 
 ## Author
 
-Account Switcher for Claude was designed and built by **[Nazrul Huda Sakib](https://linkedin.com/in/sakibsphere)** and is published under his brand **[Sakib's Sphere](https://sakibsphere.com)**, which makes free, open-source tools. Its other project is [GBP Sphere](https://gbp-sphere.vercel.app), a free Google Business Profile audit tool.
+Account Switcher for Claude was designed and built by **[Nazrul Huda Sakib](https://linkedin.com/in/sakibsphere)** and is published under his brand **[Sakib's Sphere](https://sakibsphere.com)**, which makes free, open-source tools. Its other project is [GBP Sphere](https://gbpsphere.vercel.app), a free Google Business Profile audit tool.
 
 - Author: Nazrul Huda Sakib ([LinkedIn](https://linkedin.com/in/sakibsphere), [GitHub](https://github.com/sakibsphere))
 - Brand: Sakib's Sphere ([sakibsphere.com](https://sakibsphere.com))
