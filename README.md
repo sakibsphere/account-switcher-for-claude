@@ -130,7 +130,7 @@ Options: Azure Artifact Signing (about US$10 a month; individuals are eligible i
 
 ## Credits
 
-Made by **Nazrul Huda Sakib** · Sakib's Sphere. Font: [Geist](https://github.com/vercel/geist-font) (SIL Open Font License). Icons: [Lucide](https://lucide.dev) (ISC).
+Made by **[Nazrul Huda Sakib](https://linkedin.com/in/sakibsphere)** · [Sakib's Sphere](https://sakibsphere.com). Font: [Geist](https://github.com/vercel/geist-font) (SIL Open Font License). Icons: [Lucide](https://lucide.dev) (ISC).
 
 ## License
 
