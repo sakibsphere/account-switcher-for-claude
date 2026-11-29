@@ -112,13 +112,11 @@ function windowsLoginItem(): Electron.LaunchItems | undefined {
 
 /** True when this launch came from the OS login item rather than the user. */
 export function launchedHidden(): boolean {
+  // Windows and Linux login entries pass --hidden.
   if (process.argv.includes(HIDDEN_FLAG)) return true;
-  if (process.platform === 'darwin') {
-    const s = app.getLoginItemSettings();
-    // wasOpenedAtLogin is unavailable on macOS 13+, where login items cannot pass arguments.
-    // Fall back to: registered as a login item and started within 3 minutes of sign-in/boot.
-    if (s.wasOpenedAtLogin) return true;
-    return s.openAtLogin && os.uptime() < 180;
-  }
+  // macOS: trust only what the OS reports. No uptime guess: a manual launch soon after boot
+  // must open the window. On macOS 13+ this can be false for a real login launch, which then
+  // shows the window; that is better than hiding it from someone who just clicked the app.
+  if (process.platform === 'darwin') return app.getLoginItemSettings().wasOpenedAtLogin === true;
   return false;
 }

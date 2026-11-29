@@ -43,10 +43,20 @@ const entries = [
   ['LICENSE', fs.readFileSync(path.join(root, 'LICENSE'))],
 ];
 
+// The server reports its version to Claude; stamp it from package.json so it never goes stale.
+const VERSION_PLACEHOLDER = "const VERSION = '0.0.0-dev';";
+function stampVersion(code) {
+  const source = code.toString('utf8');
+  if (!source.includes(VERSION_PLACEHOLDER)) throw new Error(`server.js has no "${VERSION_PLACEHOLDER}" line to stamp`);
+  return Buffer.from(source.replace(VERSION_PLACEHOLDER, `const VERSION = ${JSON.stringify(pkg.version)};`), 'utf8');
+}
+
 // Only the modules the server needs: no Electron code, no renderer.
 for (const dir of ['extension', 'core', 'shared']) {
   for (const file of fs.readdirSync(path.join(compiled, dir))) {
-    if (file.endsWith('.js')) entries.push([`server/${dir}/${file}`, fs.readFileSync(path.join(compiled, dir, file))]);
+    if (!file.endsWith('.js')) continue;
+    const code = fs.readFileSync(path.join(compiled, dir, file));
+    entries.push([`server/${dir}/${file}`, dir === 'extension' && file === 'server.js' ? stampVersion(code) : code]);
   }
 }
 entries.push(['server/main/adapters.js', fs.readFileSync(path.join(compiled, 'main', 'adapters.js'))]);

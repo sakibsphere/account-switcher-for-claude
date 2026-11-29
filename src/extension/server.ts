@@ -5,7 +5,6 @@
  * Read-only by design: it reads the switcher's account list (names, colors, ids), never
  * writes it, and never touches Claude's own sign-in data. No network access.
  */
-import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { createInterface } from 'node:readline';
@@ -21,10 +20,12 @@ import {
   launchCommand,
   profilesRootFor,
 } from '../core/platform';
+import { startClaude } from '../core/launch';
 import { nodeLockProbe, nodePlatformEnv } from '../main/adapters';
 import { PRODUCT_NAME, SHORT_NAME } from '../shared/brand';
 
-const VERSION = '0.1.0';
+// Replaced with package.json's version by scripts/pack-extension.mjs when the bundle is packed.
+const VERSION = '0.0.0-dev';
 /** MCP protocol versions this server speaks, newest first. */
 const PROTOCOL_VERSIONS = ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05'];
 const platform = nodePlatformEnv();
@@ -57,17 +58,6 @@ function claudePath(store: StoreData): string | null {
   const custom = store.settings.claudePath;
   if (custom && platform.exists(custom)) return custom;
   return findClaudeExecutable(platform);
-}
-
-function launch(file: string, args: string[]): Promise<void> {
-  return new Promise((resolve, reject) => {
-    const child = spawn(file, args, { detached: true, stdio: 'ignore', env: childEnv(process.env) });
-    child.once('error', reject);
-    child.once('spawn', () => {
-      child.unref();
-      resolve();
-    });
-  });
 }
 
 function describeList(store: StoreData): string {
@@ -103,8 +93,9 @@ async function switchAccount(query: unknown): Promise<ToolResult> {
   const dir = profileDir(profile);
   try {
     if (dir) fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
-    const { file, args } = launchCommand(platform.os, exe, dir);
-    await launch(file, args);
+    const command = launchCommand(platform.os, exe, dir, process.env.SystemRoot ?? 'C:\\Windows');
+    // Same as the app: package targets run a non-detached hidden PowerShell step.
+    await startClaude(exe, command, childEnv(process.env));
   } catch (err) {
     return text(`Claude could not be started: ${err instanceof Error ? err.message : String(err)}`, true);
   }

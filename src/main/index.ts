@@ -8,6 +8,7 @@ import {
   Menu,
   nativeImage,
   nativeTheme,
+  powerMonitor,
   session,
   shell,
   Tray,
@@ -46,6 +47,15 @@ let tray: Tray | null = null;
 let quitting = false;
 let service: SwitcherService;
 let updater: Updater;
+
+/**
+ * Close-to-tray cancels window close unless we are quitting. before-quit does not fire on
+ * Windows logoff or shutdown (the window's session-end) or on a macOS/Linux shutdown
+ * (powerMonitor's shutdown), so those mark it too, or the cancelled close would hold up the OS.
+ */
+function markQuitting(): void {
+  quitting = true;
+}
 
 if (!app.requestSingleInstanceLock()) {
   app.quit();
@@ -109,9 +119,8 @@ function start(): void {
   setInterval(refreshTray, 4000).unref();
 
   app.on('activate', () => showWindow());
-  app.on('before-quit', () => {
-    quitting = true;
-  });
+  app.on('before-quit', markQuitting);
+  powerMonitor.on('shutdown', markQuitting);
   app.on('window-all-closed', () => {
     // Without a tray icon there would be no way back to a hidden app, so quit instead.
     if (!tray || !service.snapshot().settings.closeToTray) app.quit();
@@ -254,6 +263,8 @@ function createWindow(): void {
   });
 
   win.once('ready-to-show', () => win?.show());
+  // Windows only: logoff, restart or shutdown. Lets the 'close' handler below stand aside.
+  win.on('session-end', markQuitting);
   win.on('close', (event) => {
     if (!quitting && service.snapshot().settings.closeToTray && tray) {
       event.preventDefault();

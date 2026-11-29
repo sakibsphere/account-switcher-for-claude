@@ -6,8 +6,10 @@ const MAX_BYTES = 256 * 1024;
 let file: string | null = null;
 
 /**
- * Tiny local log (userData/logs/main.log) for diagnosing startup problems. It stays on
- * this computer, holds no account names or paths beyond the app's own, and rotates at 256 KB.
+ * Tiny local log (userData/logs/main.log) for diagnosing startup problems. It stays on this
+ * computer and rotates at 256 KB. It records the app version, launch arguments, this app's
+ * executable path, the Claude install path, login item state and update status. It must never
+ * hold account names, profile folders, sign-in data or tokens.
  */
 export function log(message: string, detail?: unknown): void {
   try {
