@@ -107,11 +107,42 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v5
       - uses: actions/download-artifact@v4
         with:
           path: artifacts
           merge-multiple: true
-      - uses: softprops/action-gh-release@v2
-        with:
-          draft: true
-          files: artifacts/*
+
+      # GitHub's own CLI instead of a third-party action: softprops/action-gh-release retried
+      # a lookup that never finds drafts and created a second, empty draft for v0.1.2.
+      # gh finds an existing draft for the tag, so a re-run replaces files instead of
+      # creating another release, and the last check fails the job if a tag ever has two.
+      # Notes come from release-notes/<tag>.md when that file exists.
+      - name: Create or update the draft release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          if [[ "$GITHUB_REF" != refs/tags/v* ]]; then
+            echo "Not a version tag, so no release. Installers are in this run's artifacts."
+            exit 0
+          fi
+          if gh release view "$TAG" --json isDraft > /dev/null 2>&1; then
+            echo "A release for $TAG already exists: replacing its files."
+            gh release upload "$TAG" artifacts/* --clobber
+          else
+            args=(--draft --verify-tag --title "Account Switcher for Claude ${TAG#v}")
+            if [ -f "release-notes/$TAG.md" ]; then
+              args+=(--notes-file "release-notes/$TAG.md")
+            else
+              args+=(--generate-notes)
+            fi
+            gh release create "$TAG" "${args[@]}" artifacts/*
+          fi
+          count=$(gh api "repos/$GH_REPO/releases?per_page=100" --jq "[.[] | select(.tag_name == \"$TAG\")] | length")
+          echo "Releases for $TAG: $count"
+          if [ "$count" -ne 1 ]; then echo "::error::Expected exactly one release for $TAG, found $count"; exit 1; fi
+          gh release view "$TAG" --json isDraft,assets --jq '"Draft: \(.isDraft), files: \(.assets | length)"'

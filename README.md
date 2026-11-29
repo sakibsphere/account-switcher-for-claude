@@ -122,7 +122,7 @@ tests          Vitest unit tests
 
 ### Releases and code signing
 
-Bump `version` in `package.json`, push a tag such as `v0.1.1`, and `.github/workflows/release.yml` builds the Windows, macOS and Linux installers plus the Claude extension on clean GitHub runners, then attaches them to a draft release together with the update feed (`latest.yml`, `latest-mac.yml`, `latest-linux.yml` and `.blockmap` files). Publishing the draft is what ships the update: installed apps see it within 6 hours, and the website's download buttons switch to it right away.
+Write the notes in `release-notes/<tag>.md` (for example `release-notes/v0.1.3.md`; without one GitHub generates notes from the commits). Bump `version` in `package.json`, push a tag such as `v0.1.3`, and `.github/workflows/release.yml` builds the Windows, macOS and Linux installers plus the Claude extension on clean GitHub runners, then attaches them to a draft release together with the update feed (`latest.yml`, `latest-mac.yml`, `latest-linux.yml` and `.blockmap` files). Publishing the draft is what ships the update: installed apps see it within 6 hours, and the website's download buttons switch to it right away.
 
 **Windows Smart App Control** (on by default on new Windows 11 PCs) blocks unsigned apps, and blocks even a single unsigned DLL. SmartScreen also warns about them, and macOS Gatekeeper refuses unsigned apps. With signing configured, every `.exe` and `.dll` is signed. Add these repository secrets:
 
