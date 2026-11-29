@@ -24,8 +24,8 @@ jobs:
             args: --linux
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
         with:
           node-version: 22
           cache: npm
@@ -40,12 +40,19 @@ jobs:
 
       # Signing is optional: add these repository secrets to sign. Without them the
       # installers are built unsigned, which Windows Smart App Control and macOS Gatekeeper block.
+      # Secret names (also listed in README > Releases and code signing):
+      #   Windows: AZURE_SIGNING_* and AZURE_TENANT_ID/CLIENT_ID/CLIENT_SECRET (Azure Artifact
+      #            Signing), or WIN_CSC_LINK + WIN_CSC_KEY_PASSWORD (certificate file).
+      #   macOS:   CSC_LINK + CSC_KEY_PASSWORD (Developer ID certificate), plus APPLE_ID,
+      #            APPLE_APP_SPECIFIC_PASSWORD and APPLE_TEAM_ID for notarization.
+      # Each certificate only reaches its own OS's job, so one can never sign the other's build.
       # A secret that is not set arrives as an empty string, which electron-builder would treat
       # as a certificate path, so empty signing variables are removed before the build.
       - name: Build installers
         shell: bash
         run: |
-          for v in CSC_LINK CSC_KEY_PASSWORD APPLE_ID APPLE_APP_SPECIFIC_PASSWORD APPLE_TEAM_ID \
+          for v in CSC_LINK CSC_KEY_PASSWORD WIN_CSC_LINK WIN_CSC_KEY_PASSWORD \
+                   APPLE_ID APPLE_APP_SPECIFIC_PASSWORD APPLE_TEAM_ID \
                    AZURE_SIGNING_ENDPOINT AZURE_SIGNING_ACCOUNT AZURE_SIGNING_PROFILE AZURE_SIGNING_PUBLISHER \
                    AZURE_TENANT_ID AZURE_CLIENT_ID AZURE_CLIENT_SECRET; do
             if [ -z "${!v}" ]; then unset "$v"; fi
@@ -60,13 +67,16 @@ jobs:
           AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
           AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
           AZURE_CLIENT_SECRET: ${{ secrets.AZURE_CLIENT_SECRET }}
-          # ... or a certificate file (Windows) / Developer ID (macOS)
-          CSC_LINK: ${{ secrets.CSC_LINK }}
-          CSC_KEY_PASSWORD: ${{ secrets.CSC_KEY_PASSWORD }}
+          # ... or a certificate file (Windows job only)
+          WIN_CSC_LINK: ${{ matrix.os == 'windows-latest' && secrets.WIN_CSC_LINK || '' }}
+          WIN_CSC_KEY_PASSWORD: ${{ matrix.os == 'windows-latest' && secrets.WIN_CSC_KEY_PASSWORD || '' }}
+          # macOS: Developer ID certificate and notarization (macOS job only)
+          CSC_LINK: ${{ matrix.os == 'macos-latest' && secrets.CSC_LINK || '' }}
+          CSC_KEY_PASSWORD: ${{ matrix.os == 'macos-latest' && secrets.CSC_KEY_PASSWORD || '' }}
           APPLE_ID: ${{ secrets.APPLE_ID }}
           APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
-          CSC_IDENTITY_AUTO_DISCOVERY: ${{ secrets.CSC_LINK != '' }}
+          CSC_IDENTITY_AUTO_DISCOVERY: ${{ matrix.os == 'macos-latest' && secrets.CSC_LINK != '' }}
 
       # A Mac build with a broken signature installs fine but macOS calls it "damaged".
       # Check the signature of every binary, that both architectures are inside, and that
@@ -91,7 +101,7 @@ jobs:
         if: matrix.os == 'ubuntu-latest'
         run: npm run extension
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: account-switcher-${{ matrix.os }}
           if-no-files-found: error
@@ -112,8 +122,8 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           path: artifacts
           merge-multiple: true
@@ -122,6 +132,8 @@ jobs:
       # a lookup that never finds drafts and created a second, empty draft for v0.1.2.
       # gh finds an existing draft for the tag, so a re-run replaces files instead of
       # creating another release, and the last check fails the job if a tag ever has two.
+      # A release that is already published is never touched: installed apps may have
+      # downloaded its files, so replacing them would change a shipped version.
       # Notes come from release-notes/<tag>.md when that file exists.
       - name: Create or update the draft release
         shell: bash
@@ -135,8 +147,12 @@ jobs:
             echo "Not a version tag, so no release. Installers are in this run's artifacts."
             exit 0
           fi
-          if gh release view "$TAG" --json isDraft > /dev/null 2>&1; then
-            echo "A release for $TAG already exists: replacing its files."
+          if is_draft=$(gh release view "$TAG" --json isDraft --jq .isDraft 2> /dev/null); then
+            if [ "$is_draft" != "true" ]; then
+              echo "::error::The release for $TAG is already published, so its files were not replaced. Bump the version and push a new tag."
+              exit 1
+            fi
+            echo "A draft release for $TAG already exists: replacing its files."
             gh release upload "$TAG" artifacts/* --clobber
           else
             args=(--draft --verify-tag --title "Account Switcher for Claude ${TAG#v}")

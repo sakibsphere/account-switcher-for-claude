@@ -5,7 +5,8 @@
 //   - Azure Artifact Signing: AZURE_SIGNING_ENDPOINT, AZURE_SIGNING_ACCOUNT,
 //     AZURE_SIGNING_PROFILE, AZURE_SIGNING_PUBLISHER plus AZURE_TENANT_ID,
 //     AZURE_CLIENT_ID, AZURE_CLIENT_SECRET for authentication.
-//   - A certificate file: CSC_LINK and CSC_KEY_PASSWORD.
+//   - A certificate file: WIN_CSC_LINK and WIN_CSC_KEY_PASSWORD. electron-builder reads
+//     these for Windows targets; CSC_LINK and CSC_KEY_PASSWORD are kept for macOS only.
 // Smart App Control blocks a single unsigned DLL just like an unsigned exe, so when
 // signing is on, every .exe and .dll in the app is signed, plus the installer.
 
@@ -18,7 +19,9 @@ const ARTIFACT = 'Account-Switcher-for-Claude';
 // rewrite the Electron binary, and an unsigned or broken signature makes macOS on Apple
 // silicon call the app "damaged" and offer only "Move to Trash". An ad-hoc signed app opens
 // after a one-time "Open Anyway" in System Settings > Privacy & Security.
-const macDeveloperId = Boolean(process.env.CSC_LINK || process.env.CSC_NAME);
+// Mac builds only run on macOS, and CSC_LINK/CSC_NAME are the Mac certificate here (Windows
+// uses WIN_CSC_LINK), so a Windows certificate can never switch the Mac build off ad-hoc.
+const macDeveloperId = process.platform === 'darwin' && Boolean(process.env.CSC_LINK || process.env.CSC_NAME);
 
 const azure = process.env.AZURE_SIGNING_ENDPOINT
   ? {
@@ -67,7 +70,9 @@ module.exports = {
   nsis: {
     oneClick: false,
     perMachine: false,
-    allowElevation: true,
+    // Per-user only: with no elevation helper packed, an elevated install (say into Program
+    // Files) could not be updated, so the installer never offers to elevate.
+    allowElevation: false,
     allowToChangeInstallationDirectory: true,
     createDesktopShortcut: true,
     createStartMenuShortcut: true,
