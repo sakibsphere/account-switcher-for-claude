@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AlertTriangle, Plus, Settings as SettingsIcon, X } from 'lucide-react';
-import { PROFILE_COLORS, type AppSnapshot, type ProfileColor, type ProfileView } from '../shared/types';
+import { AlertTriangle, ArrowUpCircle, Plus, Settings as SettingsIcon, X } from 'lucide-react';
+import { PROFILE_COLORS, type AppSnapshot, type ProfileColor, type ProfileView, type UpdateState } from '../shared/types';
 import { PRODUCT_NAME } from '../shared/brand';
 import { getBridge } from './bridge';
 import { AccountRow } from './AccountRow';
@@ -29,6 +29,18 @@ export function App() {
   const [busyId, setBusyId] = useState<string | null>(null);
   const [editing, setEditing] = useState<Editing>(null);
   const noticeTimer = useRef<number | undefined>(undefined);
+  const [update, setUpdate] = useState<UpdateState>({ status: 'idle' });
+
+  useEffect(() => {
+    if (!bridge) return;
+    let live = true;
+    void bridge.getUpdateState().then((s) => live && setUpdate(s));
+    const off = bridge.onUpdateState((s) => setUpdate(s));
+    return () => {
+      live = false;
+      off();
+    };
+  }, [bridge]);
 
   const refresh = useCallback(async () => {
     if (!bridge) return;
@@ -171,6 +183,25 @@ export function App() {
               </p>
               <button className="text-btn" onClick={() => setView('settings')}>
                 Locate
+              </button>
+            </div>
+          )}
+
+          {(update.status === 'ready' || (update.status === 'available' && update.manual)) && (
+            <div className="banner banner--update" role="status">
+              <ArrowUpCircle size={16} strokeWidth={2} aria-hidden />
+              <p>
+                <strong>Version {update.version} is {update.status === 'ready' ? 'ready' : 'out'}.</strong>{' '}
+                {update.status === 'ready' ? 'It installs when you quit.' : 'Get it from the release page.'}
+              </p>
+              <button
+                className="text-btn"
+                onClick={async () => {
+                  const r = await bridge.installUpdate();
+                  if (!r.ok) say({ kind: 'error', text: r.error });
+                }}
+              >
+                {update.status === 'ready' ? 'Restart' : 'Download'}
               </button>
             </div>
           )}

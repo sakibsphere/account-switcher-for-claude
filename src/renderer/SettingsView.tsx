@@ -1,5 +1,6 @@
+import { useEffect, useState } from 'react';
 import { ArrowLeft, CheckCircle2, CircleAlert } from 'lucide-react';
-import type { AppSnapshot, SwitcherApi } from '../shared/types';
+import type { AppSnapshot, SwitcherApi, UpdateState } from '../shared/types';
 import { AUTHOR_NAME, BRAND_NAME, PRODUCT_NAME } from '../shared/brand';
 import { AppMark } from './AppMark';
 
@@ -11,8 +12,40 @@ interface Props {
   onError(text: string): void;
 }
 
+function updateText(u: UpdateState, current: string): string {
+  switch (u.status) {
+    case 'unsupported':
+      return `Version ${current}. Updates work in the installed app.`;
+    case 'checking':
+      return 'Checking for updates…';
+    case 'up-to-date':
+      return `You have the latest version (${current}).`;
+    case 'available':
+      return `Version ${u.version} is out. Download it from the release page.`;
+    case 'downloading':
+      return `Downloading version ${u.version}… ${u.percent}%`;
+    case 'ready':
+      return `Version ${u.version} is ready. It installs when you quit, or restart now.`;
+    case 'error':
+      return u.message;
+    default:
+      return `Version ${current}.`;
+  }
+}
+
 export function SettingsView({ snap, bridge, onBack, onChanged, onError }: Props) {
   const { claude, settings } = snap;
+  const [update, setUpdate] = useState<UpdateState>({ status: 'idle' });
+
+  useEffect(() => {
+    let live = true;
+    void bridge.getUpdateState().then((s) => live && setUpdate(s));
+    const off = bridge.onUpdateState((s) => setUpdate(s));
+    return () => {
+      live = false;
+      off();
+    };
+  }, [bridge]);
 
   const run = async (action: () => Promise<{ ok: boolean; error?: string }>) => {
     const r = await action();
@@ -37,7 +70,13 @@ export function SettingsView({ snap, bridge, onBack, onChanged, onError }: Props
             <p>
               {claude.found ? (claude.source === 'custom' ? 'Using the location you chose' : 'Found automatically') : 'Not found on this computer'}
             </p>
-            {claude.path && <code className="path">{claude.path}</code>}
+            {claude.path && (
+              <code className="path">
+                {claude.path.startsWith('shell:AppsFolder\\')
+                  ? `Installed app ${claude.path.slice('shell:AppsFolder\\'.length).split('!')[0]}`
+                  : claude.path}
+              </code>
+            )}
           </div>
         </div>
         <div className="row-actions">
@@ -81,11 +120,47 @@ export function SettingsView({ snap, bridge, onBack, onChanged, onError }: Props
       </section>
 
       <section className="group">
+        <h2 className="group__title">Updates</h2>
+        {update.status !== 'unsupported' && (
+          <label className="toggle">
+            <span>
+              <strong>Update automatically</strong>
+              <span className="muted small">Checks GitHub for a new version and installs it when you quit.</span>
+            </span>
+            <input
+              type="checkbox"
+              role="switch"
+              checked={settings.autoUpdate}
+              onChange={(e) => void run(() => bridge.setAutoUpdate(e.target.checked))}
+            />
+          </label>
+        )}
+        <div className="update-row">
+          <p className="small" aria-live="polite">
+            {updateText(update, snap.version)}
+          </p>
+          {update.status === 'ready' || (update.status === 'available' && update.manual) ? (
+            <button className="btn btn--primary btn--sm" onClick={() => void run(() => bridge.installUpdate())}>
+              {update.status === 'ready' ? 'Restart to update' : 'Download'}
+            </button>
+          ) : update.status !== 'unsupported' ? (
+            <button
+              className="btn btn--ghost btn--sm"
+              disabled={update.status === 'checking' || update.status === 'downloading'}
+              onClick={() => void bridge.checkForUpdates().then(setUpdate)}
+            >
+              Check now
+            </button>
+          ) : null}
+        </div>
+      </section>
+
+      <section className="group">
         <h2 className="group__title">Privacy</h2>
         <ul className="facts">
           <li>Each account is its own Claude profile folder on this computer, like browser profiles.</li>
           <li>Your sign-in is never read, copied or uploaded. Claude keeps it encrypted with your system keychain.</li>
-          <li>No network requests, no analytics.</li>
+          <li>No analytics. The only network request is the update check to GitHub, which you can turn off.</li>
           <li>Removing an account moves its folder to the trash, so nothing is erased by accident.</li>
         </ul>
       </section>

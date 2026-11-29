@@ -29,7 +29,7 @@ describe('ProfileStore', () => {
     const snap = store.snapshot();
     expect(snap.profiles).toHaveLength(1);
     expect(snap.profiles[0]).toMatchObject({ id: 'default', kind: 'default', name: 'Main' });
-    expect(snap.settings).toEqual({ claudePath: null, closeToTray: true, launchAtLogin: true });
+    expect(snap.settings).toEqual({ claudePath: null, closeToTray: true, launchAtLogin: true, autoUpdate: true });
   });
 
   it('creates, renames, recolors and removes accounts and persists each change', () => {
@@ -158,6 +158,6 @@ describe('sanitizeStore', () => {
     );
     expect(data.profiles.map((p) => p.id)).toEqual(['default', '00000000-0000-4000-8000-000000000001']);
     expect(data.profiles[1]).toMatchObject({ color: 'terracotta', icon: 'initials', createdAt: NOW.toISOString() });
-    expect(data.settings).toEqual({ claudePath: null, closeToTray: false, launchAtLogin: true });
+    expect(data.settings).toEqual({ claudePath: null, closeToTray: false, launchAtLogin: true, autoUpdate: true });
   });
 });

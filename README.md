@@ -14,6 +14,7 @@ Keep several Claude accounts signed in on one computer and switch between them i
 - **Profile icons and names.** Choose from 24 icons or your initials, plus 10 colors, like browser profiles. Rename any account.
 - **Switch from inside Claude.** The optional Claude extension understands "switch to my Work account".
 - **Tray menu and auto-start.** Starts with your computer and waits in the tray. `1`-`9` and `Ctrl+N` work in the window.
+- **Updates itself.** New versions download from GitHub Releases in the background and install when you quit (Windows and AppImage). On macOS and `.deb` the app tells you a new version is out.
 
 ## Install
 
@@ -21,9 +22,11 @@ Download the installer for your system from the [Releases](../../releases) page:
 
 | System | File | Notes |
 | --- | --- | --- |
-| Windows | `Account-Switcher-for-Claude-Setup-x.y.z.exe` | Choose the install folder. Desktop and Start menu shortcuts are created. |
-| macOS | `Account-Switcher-for-Claude-x.y.z-<arch>.dmg` | Drag it into Applications. |
-| Linux | `.AppImage` or `.deb` | AppImage runs anywhere; `.deb` is for Debian and Ubuntu. |
+| Windows | `Account-Switcher-for-Claude-Setup.exe` | Choose the install folder. Desktop and Start menu shortcuts are created. |
+| macOS | `Account-Switcher-for-Claude-mac-<arch>.dmg` | `arm64` for Apple silicon, `x64` for Intel. Drag it into Applications. |
+| Linux | `Account-Switcher-for-Claude-linux-<arch>.AppImage` or `.deb` | AppImage runs anywhere and updates itself; `.deb` is for Debian and Ubuntu. |
+
+File names carry no version number, so `https://github.com/sakibsphere/account-switcher-for-claude/releases/latest/download/Account-Switcher-for-Claude-Setup.exe` always downloads the newest Windows installer.
 
 After installing, the app **starts with your computer** and waits in the tray (the menu bar on macOS). You can turn this off in Settings. It also respects your choice if you switch it off in Task Manager > Startup apps or macOS Login Items.
 
@@ -60,7 +63,7 @@ Your usual Claude sign-in stays as the "Main" account, started with no extra fla
 | What | How |
 | --- | --- |
 | Sign-in data | Never read, copied, exported or uploaded. Claude keeps it encrypted with the OS keychain (DPAPI, macOS Keychain, libsecret), so a profile folder copied to another computer or user does not work. |
-| Network | None. No requests, no analytics. |
+| Network | Only the update check: the app reads the release feed on GitHub every 6 hours and downloads a new version from there. Each download is checked against the SHA-512 in the feed before it installs. Turn it off under Settings > Updates. No analytics. |
 | App window | Sandboxed, context isolation on, no Node access, strict Content-Security-Policy. Navigation, new windows, webviews and all web permissions are blocked. |
 | Main process | A fixed list of calls. Each one checks which page sent it and validates every argument. Account ids are random UUIDs, so they can never point outside the profiles folder. |
 | Files | `profiles.json` holds only names, icons, colors and timestamps. Saves are atomic, and a failed save changes nothing. Unreadable or partly invalid files are backed up before anything is overwritten. |
@@ -77,7 +80,8 @@ Use each account in line with [Anthropic's terms](https://www.anthropic.com/lega
 
 | Platform | Claude install detected | Status |
 | --- | --- | --- |
-| Windows (Microsoft Store build) | `claude-desktop-msstore.exe` execution alias | Tested |
+| Windows (Microsoft Store or MSIX build) | Any execution alias of the `AnthropicPBC.Claude` package, such as `claude-desktop-msstore.exe` | Tested |
+| Windows (alias switched off) | The installed `AnthropicPBC.Claude` package, started through Windows app activation | Tested |
 | Windows (classic installer) | `%LOCALAPPDATA%\AnthropicClaude\claude.exe` | Expected to work, untested |
 | macOS | `/Applications/Claude.app` | Expected to work, untested |
 | Linux | `claude-desktop` in `/usr/bin`, `/opt/Claude`, `~/.local/bin` | Expected to work, untested |
@@ -116,7 +120,7 @@ tests          Vitest unit tests
 
 ### Releases and code signing
 
-Push a tag such as `v0.1.0` and `.github/workflows/release.yml` builds the Windows, macOS and Linux installers plus the Claude extension on clean GitHub runners, then attaches them to a draft release.
+Bump `version` in `package.json`, push a tag such as `v0.1.1`, and `.github/workflows/release.yml` builds the Windows, macOS and Linux installers plus the Claude extension on clean GitHub runners, then attaches them to a draft release together with the update feed (`latest.yml`, `latest-mac.yml`, `latest-linux.yml` and `.blockmap` files). Publishing the draft is what ships the update: installed apps see it within 6 hours, and the website's download buttons switch to it right away.
 
 **Windows Smart App Control** (on by default on new Windows 11 PCs) blocks unsigned apps, and blocks even a single unsigned DLL. SmartScreen also warns about them, and macOS Gatekeeper refuses unsigned apps. With signing configured, every `.exe` and `.dll` is signed. Add these repository secrets:
 

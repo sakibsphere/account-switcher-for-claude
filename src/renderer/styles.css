@@ -286,6 +286,8 @@ kbd {
 
 .banner p { flex: 1; }
 .banner svg { flex: none; margin-top: 2px; }
+.banner--update { background: var(--accent-soft); color: var(--ink); }
+.banner--update svg { color: var(--accent); }
 
 /* ---------- Account list ---------- */
 
@@ -800,6 +802,15 @@ kbd {
   flex-wrap: wrap;
   gap: 8px;
 }
+
+.update-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.update-row p { margin: 0; min-width: 0; }
+.update-row .btn { flex: none; }
 
 .toggle {
   display: flex;

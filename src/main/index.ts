@@ -22,6 +22,7 @@ import { currentOs, nodeLockProbe, nodePlatformEnv, nodeStoreFs } from './adapte
 import fs from 'node:fs';
 import { applyLaunchAtLogin, launchedHidden, syncLaunchAtLogin } from './autostart';
 import { log } from './log';
+import { Updater } from './updater';
 
 // A packaged build never runs with remote debugging: that switch would hand control of
 // the app (and its ability to launch Claude) to whatever connects to the port.
@@ -44,6 +45,7 @@ let win: BrowserWindow | null = null;
 let tray: Tray | null = null;
 let quitting = false;
 let service: SwitcherService;
+let updater: Updater;
 
 if (!app.requestSingleInstanceLock()) {
   app.quit();
@@ -76,6 +78,8 @@ function start(): void {
     },
   });
 
+  log('claude', service.claudeInstall());
+
   // Reconcile "start with your computer" with the OS (on by default after install),
   // without undoing it if the user switched it off in Task Manager or Login Items.
   try {
@@ -87,9 +91,17 @@ function start(): void {
     log('startup sync failed', err);
   }
 
+  updater = new Updater(() => service.snapshot().settings.autoUpdate);
+  updater.onChange((state) => {
+    if (win && !win.isDestroyed()) win.webContents.send('switcher:update-state', state);
+    lastTrayKey = '';
+    refreshTray();
+  });
+
   registerIpc();
   buildAppMenu();
   createTray();
+  updater.start();
   // Started by the OS at login: live in the tray until the user asks for the window.
   if (!(launchedHidden() && tray)) createWindow();
 
@@ -171,6 +183,10 @@ function registerIpc(): void {
   handle('switcher:reset-claude-path', () => service.setClaudePath(null));
   handle('switcher:set-close-to-tray', (value: unknown) => service.setCloseToTray(value));
   handle('switcher:set-launch-at-login', (value: unknown) => service.setLaunchAtLogin(value, applyLaunchAtLogin));
+  handle('switcher:set-auto-update', (value: unknown) => service.setAutoUpdate(value));
+  handle('switcher:update-state', () => updater.current);
+  handle('switcher:check-updates', () => updater.check());
+  handle('switcher:install-update', () => updater.install());
   handle('switcher:choose-claude-path', async () => {
     const os = currentOs();
     const options: Electron.OpenDialogOptions = {
@@ -285,7 +301,8 @@ let lastTrayKey = '';
 function refreshTray(): void {
   if (!tray) return;
   const snap = service.snapshot();
-  const key = JSON.stringify(snap.profiles.map((p) => [p.id, p.name, p.running]));
+  const update = updater.current;
+  const key = JSON.stringify([snap.profiles.map((p) => [p.id, p.name, p.running]), update.status]);
   if (key === lastTrayKey) return;
   lastTrayKey = key;
 
@@ -308,6 +325,14 @@ function refreshTray(): void {
       { label: 'Switch to', enabled: false },
       ...accounts,
       { type: 'separator' },
+      ...(update.status === 'ready' || (update.status === 'available' && update.manual)
+        ? [
+            {
+              label: update.status === 'ready' ? `Restart to update to ${update.version}` : `Download version ${update.version}`,
+              click: () => void updater.install(),
+            },
+          ]
+        : []),
       { label: `Open ${SHORT_NAME}`, click: () => showWindow() },
       { label: `Quit ${SHORT_NAME}`, click: () => app.quit() },
     ]),

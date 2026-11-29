@@ -14,6 +14,7 @@ import {
   childEnv,
   findClaudeExecutable,
   findDefaultDataDir,
+  isPackageTarget,
   isProfileRunning,
   launchCommand,
   type LockProbe,
@@ -92,9 +93,21 @@ export class SwitcherService {
       return fail(`Couldn't create the account folder: ${message(err)}`);
     }
 
-    const { file, args } = launchCommand(this.d.platform.os, claude.path, dataDir);
+    let command: { file: string; args: string[] };
     try {
-      await spawnDetached(file, args, childEnv(process.env));
+      command = launchCommand(this.d.platform.os, claude.path, dataDir, process.env.SystemRoot ?? 'C:\\Windows');
+    } catch (err) {
+      return fail(`Claude could not be started: ${message(err)}`);
+    }
+    const { file, args } = command;
+    try {
+      if (isPackageTarget(claude.path)) {
+        // A hidden PowerShell step asks Windows to activate the package; Claude is started by
+        // Windows, not as our child. It must not be detached: Start-Process needs a console.
+        await runHidden(file, args, childEnv(process.env));
+      } else {
+        await spawnDetached(file, args, childEnv(process.env));
+      }
     } catch (err) {
       return fail(`Claude could not be started: ${message(err)}`);
     }
@@ -204,9 +217,33 @@ export class SwitcherService {
     }
     return this.saveSetting({ launchAtLogin: value });
   }
+
+  setAutoUpdate(value: unknown): ActionResult {
+    if (typeof value !== 'boolean') return fail('Invalid setting.');
+    return this.saveSetting({ autoUpdate: value });
+  }
 }
 
 /** Start Claude fully detached so it outlives the switcher and never shares our stdio. */
+function runHidden(file: string, args: string[], env: Record<string, string>): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const child = spawn(file, args, { stdio: 'ignore', env, windowsHide: true });
+    const timer = setTimeout(() => {
+      child.kill();
+      reject(new Error('Windows did not start the Claude app in time.'));
+    }, 20000);
+    child.once('error', (err) => {
+      clearTimeout(timer);
+      reject(err);
+    });
+    child.once('exit', (code) => {
+      clearTimeout(timer);
+      if (code === 0) resolve();
+      else reject(new Error('Windows could not start the installed Claude app.'));
+    });
+  });
+}
+
 function spawnDetached(file: string, args: string[], env: Record<string, string>): Promise<void> {
   return new Promise((resolve, reject) => {
     const child = spawn(file, args, { detached: true, stdio: 'ignore', env, windowsHide: false });

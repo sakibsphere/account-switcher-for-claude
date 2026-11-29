@@ -11,6 +11,7 @@ In scope:
 - Any way for web content, another process or a crafted `profiles.json` to run code through the app or reach the main process.
 - Any path where the app reads, copies or sends Claude sign-in data.
 - Path traversal or deletion outside the profiles folder.
+- Any way to make the updater install something other than a release of this repository.
 
 Out of scope:
 
@@ -20,5 +21,5 @@ Out of scope:
 ## Design commitments
 
 - The app never touches Claude's cookies or tokens. Each account is a separate Claude profile folder, and Claude encrypts its sign-in with the operating system keychain.
-- No network access and no telemetry.
+- No telemetry. The only network access is the update check against this repository's GitHub Releases, and every download is verified against the SHA-512 in the release feed before it installs. It can be turned off in Settings.
 - The UI runs sandboxed, with context isolation and a strict Content-Security-Policy.

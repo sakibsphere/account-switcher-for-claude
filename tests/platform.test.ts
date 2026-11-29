@@ -32,6 +32,27 @@ describe('findClaudeExecutable', () => {
     expect(findClaudeExecutable(env('win32', [squirrel]))).toBe(squirrel);
   });
 
+  it('finds any execution alias the Claude package registers, whatever its name', () => {
+    const apps = 'C:\\Users\\ada\\AppData\\Local\\Microsoft\\WindowsApps';
+    const pkg = 'AnthropicPBC.Claude_fnn82j28hfe8t';
+    const alias = `${apps}\\${pkg}\\claude-next.exe`;
+    const p = env('win32', [alias], { [apps]: [pkg, 'python.exe'], [`${apps}\\${pkg}`]: ['claude-next.exe'] });
+    expect(findClaudeExecutable(p)).toBe(alias);
+  });
+
+  it('falls back to launching the installed package when its alias is switched off', () => {
+    const packages = 'C:\\Users\\ada\\AppData\\Local\\Packages';
+    const p = env('win32', [], { [packages]: ['Microsoft.Paint_8wekyb3d8bbwe', 'AnthropicPBC.Claude_fnn82j28hfe8t'] });
+    expect(findClaudeExecutable(p)).toBe('shell:AppsFolder\\AnthropicPBC.Claude_fnn82j28hfe8t!Claude');
+    expect(findClaudeExecutable(env('win32', []))).toBeNull();
+  });
+
+  it('prefers a real alias over the package fallback', () => {
+    const alias = 'C:\\Users\\ada\\AppData\\Local\\Microsoft\\WindowsApps\\claude-desktop-msstore.exe';
+    const p = env('win32', [alias], { 'C:\\Users\\ada\\AppData\\Local\\Packages': ['AnthropicPBC.Claude_fnn82j28hfe8t'] });
+    expect(findClaudeExecutable(p)).toBe(alias);
+  });
+
   it('finds the macOS app bundle binary', () => {
     expect(findClaudeExecutable(env('darwin', ['/Applications/Claude.app/Contents/MacOS/Claude']))).toBe(
       '/Applications/Claude.app/Contents/MacOS/Claude',
@@ -136,6 +157,17 @@ describe('launchCommand', () => {
 
   it('runs the executable directly elsewhere', () => {
     expect(launchCommand('win32', 'C:\\x\\claude.exe', 'C:\\p')).toEqual({ file: 'C:\\x\\claude.exe', args: ['--user-data-dir=C:\\p'] });
+  });
+
+  it('activates a Windows package target through PowerShell with literal arguments', () => {
+    const target = 'shell:AppsFolder\\AnthropicPBC.Claude_fnn82j28hfe8t!Claude';
+    const cmd = launchCommand('win32', target, "C:\\Users\\o'neil\\.account-switcher\\profiles\\1", 'C:\\Windows');
+    expect(cmd.file).toBe('C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe');
+    expect(cmd.args.at(-1)).toBe(
+      `Start-Process -FilePath '${target}' -ArgumentList '"--user-data-dir=C:\\Users\\o''neil\\.account-switcher\\profiles\\1"'`,
+    );
+    expect(launchCommand('win32', target, null).args.at(-1)).toBe(`Start-Process -FilePath '${target}'`);
+    expect(() => launchCommand('win32', target, 'C:\\a"b')).toThrow();
   });
 
   it('finds the bundle only for real .app paths', () => {

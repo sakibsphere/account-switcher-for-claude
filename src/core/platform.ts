@@ -17,6 +17,18 @@ function winPath(...parts: string[]): string {
   return path.win32.join(...parts);
 }
 
+/** Package family prefix of the Claude desktop app's MSIX package (Store and direct download). */
+export const CLAUDE_PACKAGE_PREFIX = 'anthropicpbc.claude_';
+/** The application id inside that package (AppxManifest `Application Id`). */
+export const CLAUDE_PACKAGE_APP_ID = 'Claude';
+/** Prefix of a "launch by package" target: Windows activates the app with its package identity. */
+export const APPS_FOLDER_PREFIX = 'shell:AppsFolder\\';
+
+/** True for a "shell:AppsFolder\<family>!<app>" target instead of a file path. */
+export function isPackageTarget(target: string): boolean {
+  return target.startsWith(APPS_FOLDER_PREFIX);
+}
+
 /**
  * Places the official Claude desktop app installs to, most specific first.
  * Plain `claude` on PATH is deliberately ignored: on most machines that is the
@@ -26,13 +38,29 @@ export function claudeExecutableCandidates(p: PlatformEnv): string[] {
   if (p.os === 'win32') {
     const local = p.env.LOCALAPPDATA ?? winPath(p.home, 'AppData', 'Local');
     const programFiles = p.env.ProgramFiles ?? 'C:\\Program Files';
+    const windowsApps = winPath(local, 'Microsoft', 'WindowsApps');
+    // Every execution alias the Claude package registers, whatever its name: the Store build
+    // uses claude-desktop-msstore.exe, other channels and future versions may use another.
+    const packageAliases = p
+      .list(windowsApps)
+      .filter((name) => name.toLowerCase().startsWith(CLAUDE_PACKAGE_PREFIX))
+      .flatMap((dir) =>
+        p
+          .list(winPath(windowsApps, dir))
+          .filter((name) => name.toLowerCase().endsWith('.exe'))
+          .map((name) => winPath(windowsApps, dir, name)),
+      );
     return [
-      // Microsoft Store / MSIX build: the execution alias keeps package identity.
-      winPath(local, 'Microsoft', 'WindowsApps', 'claude-desktop-msstore.exe'),
+      // MSIX build: the execution alias keeps package identity.
+      winPath(windowsApps, 'claude-desktop-msstore.exe'),
+      winPath(windowsApps, 'claude-desktop.exe'),
+      ...packageAliases,
       // Squirrel installer build: the stub forwards arguments to the newest app-x.y.z.
       winPath(local, 'AnthropicClaude', 'claude.exe'),
       winPath(local, 'Programs', 'Claude', 'Claude.exe'),
+      winPath(local, 'Programs', 'AnthropicClaude', 'claude.exe'),
       winPath(programFiles, 'Claude', 'Claude.exe'),
+      winPath(programFiles, 'AnthropicClaude', 'claude.exe'),
     ];
   }
   if (p.os === 'darwin') {
@@ -50,8 +78,23 @@ export function claudeExecutableCandidates(p: PlatformEnv): string[] {
   ];
 }
 
+/**
+ * Windows fallback when the package is installed but has no execution alias (aliases can be
+ * switched off in Settings > Apps > Advanced app settings). The package's data folder under
+ * %LOCALAPPDATA%\Packages is named after its family name, which is all activation needs.
+ */
+export function findClaudePackageTarget(p: PlatformEnv): string | null {
+  if (p.os !== 'win32') return null;
+  const local = p.env.LOCALAPPDATA ?? winPath(p.home, 'AppData', 'Local');
+  const family = p
+    .list(winPath(local, 'Packages'))
+    .find((name) => name.toLowerCase().startsWith(CLAUDE_PACKAGE_PREFIX) && /^[\w.-]+$/.test(name));
+  return family ? `${APPS_FOLDER_PREFIX}${family}!${CLAUDE_PACKAGE_APP_ID}` : null;
+}
+
+/** A file to run, or (Windows) a "shell:AppsFolder\..." package target. */
 export function findClaudeExecutable(p: PlatformEnv): string | null {
-  return claudeExecutableCandidates(p).find((c) => p.exists(c)) ?? null;
+  return claudeExecutableCandidates(p).find((c) => p.exists(c)) ?? findClaudePackageTarget(p);
 }
 
 /**
@@ -122,8 +165,28 @@ export function macAppBundle(executable: string): string | null {
  * (`open -n -a`) so Claude is its own app, not a child of this one; otherwise macOS
  * would attribute Claude's permission prompts to the switcher.
  */
-export function launchCommand(os: Os, executable: string, dataDir: string | null): { file: string; args: string[] } {
+export function launchCommand(
+  os: Os,
+  executable: string,
+  dataDir: string | null,
+  systemRoot = 'C:\\Windows',
+): { file: string; args: string[] } {
   const args = launchArgs(dataDir);
+  if (os === 'win32' && isPackageTarget(executable)) {
+    // Package activation passes arguments through (ShellExecute with parameters); Windows
+    // PowerShell's Start-Process is the built-in way to reach it. Values are single-quoted
+    // literals, so nothing in them is interpreted. The whole switch is quoted as one token:
+    // activation drops quotes placed inside it, which would split a path with spaces.
+    if (dataDir !== null && /["\r\n]/.test(dataDir)) throw new Error('Invalid account folder.');
+    const lit = (s: string) => `'${s.replace(/'/g, "''")}'`;
+    const command =
+      `Start-Process -FilePath ${lit(executable)}` +
+      (dataDir === null ? '' : ` -ArgumentList ${lit(`"--user-data-dir=${dataDir}"`)}`);
+    return {
+      file: path.win32.join(systemRoot, 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe'),
+      args: ['-NoLogo', '-NoProfile', '-NonInteractive', '-WindowStyle', 'Hidden', '-Command', command],
+    };
+  }
   const bundle = os === 'darwin' ? macAppBundle(executable) : null;
   if (bundle) return { file: '/usr/bin/open', args: ['-n', '-a', bundle, ...(args.length ? ['--args', ...args] : [])] };
   return { file: executable, args };

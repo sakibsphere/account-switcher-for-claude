@@ -21,7 +21,7 @@ export interface StoreFs {
   rename(from: string, to: string): void;
 }
 
-const DEFAULT_SETTINGS: Settings = { claudePath: null, closeToTray: true, launchAtLogin: true };
+const DEFAULT_SETTINGS: Settings = { claudePath: null, closeToTray: true, launchAtLogin: true, autoUpdate: true };
 
 function defaultProfile(now: string): Profile {
   return {
@@ -99,6 +99,7 @@ export function sanitizeWithReport(raw: unknown, now: string): { data: StoreData
     claudePath: isAbsolutePath(s.claudePath) ? s.claudePath : null,
     closeToTray: typeof s.closeToTray === 'boolean' ? s.closeToTray : DEFAULT_SETTINGS.closeToTray,
     launchAtLogin: typeof s.launchAtLogin === 'boolean' ? s.launchAtLogin : DEFAULT_SETTINGS.launchAtLogin,
+    autoUpdate: typeof s.autoUpdate === 'boolean' ? s.autoUpdate : DEFAULT_SETTINGS.autoUpdate,
   };
 
   return { data: { version: 1, profiles, settings }, dropped };

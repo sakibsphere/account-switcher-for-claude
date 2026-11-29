@@ -71,7 +71,24 @@ export interface Settings {
   closeToTray: boolean;
   /** Start the app quietly in the tray when the user signs in to the computer. */
   launchAtLogin: boolean;
+  /** Check GitHub Releases for a new version and install it (the app's only network use). */
+  autoUpdate: boolean;
 }
+
+/**
+ * Where the in-app updater stands.
+ * - manual: this platform can't replace itself (unsigned macOS app, .deb), so the user
+ *   downloads the new version from the release page.
+ */
+export type UpdateState =
+  | { status: 'unsupported' }
+  | { status: 'idle' }
+  | { status: 'checking' }
+  | { status: 'up-to-date'; checkedAt: string }
+  | { status: 'available'; version: string; manual: boolean }
+  | { status: 'downloading'; version: string; percent: number }
+  | { status: 'ready'; version: string }
+  | { status: 'error'; message: string };
 
 export interface StoreData {
   version: 1;
@@ -124,4 +141,11 @@ export interface SwitcherApi {
   resetClaudePath(): Promise<ActionResult<ClaudeInstall>>;
   setCloseToTray(value: boolean): Promise<ActionResult>;
   setLaunchAtLogin(value: boolean): Promise<ActionResult>;
+  setAutoUpdate(value: boolean): Promise<ActionResult>;
+  getUpdateState(): Promise<UpdateState>;
+  checkForUpdates(): Promise<UpdateState>;
+  /** Restart into the downloaded version, or open the release page when it must be manual. */
+  installUpdate(): Promise<ActionResult>;
+  /** Subscribe to updater changes; returns an unsubscribe function. */
+  onUpdateState(listener: (state: UpdateState) => void): () => void;
 }

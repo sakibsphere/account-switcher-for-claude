@@ -31,6 +31,10 @@ module.exports = {
   extraResources: [{ from: 'resources/icons', to: 'icons' }],
   directories: { output: 'release' },
   asar: true,
+  // In-app updates read latest*.yml from GitHub Releases (see src/main/updater.ts).
+  // Installer names carry no version, so releases/latest/download/<name> always points
+  // at the newest build and the website's download links never go stale.
+  publish: [{ provider: 'github', owner: 'sakibsphere', repo: 'account-switcher-for-claude', releaseType: 'release' }],
   // Lock down the Electron binary: it cannot be reused as a plain Node.js runtime,
   // ignores NODE_OPTIONS and --inspect, and only runs its own integrity-checked app.asar.
   electronFuses: {
@@ -60,23 +64,27 @@ module.exports = {
     shortcutName: PRODUCT_NAME,
     runAfterFinish: true,
     deleteAppDataOnUninstall: false,
-    // No auto-updater, so the elevation helper (an extra unsigned exe) is not needed.
+    // Installs and updates are per-user, so the elevation helper (an extra unsigned exe) is not needed.
     packElevateHelper: false,
     license: 'LICENSE',
     include: 'build/installer.nsh',
     // Brand sidebar on the welcome/finish pages instead of the generic default artwork.
     installerSidebar: 'build/installerSidebar.bmp',
     uninstallerSidebar: 'build/uninstallerSidebar.bmp',
-    artifactName: `${ARTIFACT}-Setup-\${version}.\${ext}`,
+    artifactName: `${ARTIFACT}-Setup.\${ext}`,
     uninstallDisplayName: PRODUCT_NAME,
   },
 
   mac: {
-    target: [{ target: 'dmg', arch: ['x64', 'arm64'] }],
+    // The zip carries the update feed (latest-mac.yml) the app checks for new versions.
+    target: [
+      { target: 'dmg', arch: ['x64', 'arm64'] },
+      { target: 'zip', arch: ['x64', 'arm64'] },
+    ],
     category: 'public.app-category.productivity',
     icon: 'resources/icons/app.png',
     hardenedRuntime: true,
-    artifactName: `${ARTIFACT}-\${version}-\${arch}.\${ext}`,
+    artifactName: `${ARTIFACT}-mac-\${arch}.\${ext}`,
   },
 
   linux: {
@@ -85,6 +93,6 @@ module.exports = {
     icon: 'resources/icons/app.png',
     maintainer: "Nazrul Huda Sakib (Sakib's Sphere)",
     synopsis: 'Keep several Claude accounts signed in and switch in one click',
-    artifactName: `${ARTIFACT}-\${version}-\${arch}.\${ext}`,
+    artifactName: `${ARTIFACT}-linux-\${arch}.\${ext}`,
   },
 };

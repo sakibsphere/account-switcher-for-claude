@@ -1,4 +1,4 @@
-import type { ActionResult, AppSnapshot, SwitcherApi, Profile } from '../shared/types';
+import type { ActionResult, AppSnapshot, SwitcherApi, Profile, UpdateState } from '../shared/types';
 
 declare global {
   interface Window {
@@ -17,7 +17,7 @@ function createDevBridge(): SwitcherApi {
       { id: 'default', name: 'Main', color: 'terracotta', icon: 'initials', kind: 'default', createdAt: now, lastOpenedAt: null, running: false },
     ],
     claude: { found: true, path: 'claude-desktop (browser preview)', source: 'auto' },
-    settings: { claudePath: null, closeToTray: true, launchAtLogin: true },
+    settings: { claudePath: null, closeToTray: true, launchAtLogin: true, autoUpdate: true },
     platform: 'other',
     version: 'dev',
   };
@@ -85,8 +85,28 @@ function createDevBridge(): SwitcherApi {
       state.settings.launchAtLogin = value;
       return { ok: true, value: undefined };
     },
+    async setAutoUpdate(value) {
+      state.settings.autoUpdate = value;
+      return { ok: true, value: undefined };
+    },
+    async getUpdateState() {
+      return update;
+    },
+    async checkForUpdates() {
+      await delay();
+      update = { status: 'up-to-date', checkedAt: new Date().toISOString() };
+      return update;
+    },
+    async installUpdate() {
+      return { ok: false, error: 'Updates install only in the desktop app.' };
+    },
+    onUpdateState() {
+      return () => {};
+    },
   };
 }
+
+let update: UpdateState = { status: 'idle' };
 
 /**
  * Turn a rejected IPC call into a normal error result, so no button can be left
@@ -114,6 +134,12 @@ function guarded(api: SwitcherApi): SwitcherApi {
     resetClaudePath: wrap(api.resetClaudePath),
     setCloseToTray: wrap(api.setCloseToTray),
     setLaunchAtLogin: wrap(api.setLaunchAtLogin),
+    setAutoUpdate: wrap(api.setAutoUpdate),
+    getUpdateState: () => api.getUpdateState().catch((): UpdateState => ({ status: 'unsupported' })),
+    checkForUpdates: () =>
+      api.checkForUpdates().catch((): UpdateState => ({ status: 'error', message: 'The update check failed. Try again later.' })),
+    installUpdate: wrap(api.installUpdate),
+    onUpdateState: (listener) => api.onUpdateState(listener),
   };
 }
 

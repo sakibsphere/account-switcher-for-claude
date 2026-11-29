@@ -71,12 +71,16 @@ jobs:
         with:
           name: account-switcher-${{ matrix.os }}
           if-no-files-found: error
+          # latest*.yml and .blockmap files are the in-app update feed; keep them with the installers.
           path: |
             release/*.exe
             release/*.dmg
+            release/*.zip
             release/*.AppImage
             release/*.deb
             release/*.mcpb
+            release/*.blockmap
+            release/latest*.yml
 
   release:
     needs: build
