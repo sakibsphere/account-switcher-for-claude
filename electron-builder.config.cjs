@@ -1,0 +1,90 @@
+// electron-builder configuration for Account Switcher for Claude.
+//
+// Windows signing (needed for Smart App Control and to avoid SmartScreen warnings)
+// turns on automatically when one of these is configured:
+//   - Azure Artifact Signing: AZURE_SIGNING_ENDPOINT, AZURE_SIGNING_ACCOUNT,
+//     AZURE_SIGNING_PROFILE, AZURE_SIGNING_PUBLISHER plus AZURE_TENANT_ID,
+//     AZURE_CLIENT_ID, AZURE_CLIENT_SECRET for authentication.
+//   - A certificate file: CSC_LINK and CSC_KEY_PASSWORD.
+// Smart App Control blocks a single unsigned DLL just like an unsigned exe, so when
+// signing is on, every .exe and .dll in the app is signed, plus the installer.
+
+const PRODUCT_NAME = 'Account Switcher for Claude';
+const ARTIFACT = 'Account-Switcher-for-Claude';
+
+const azure = process.env.AZURE_SIGNING_ENDPOINT
+  ? {
+      publisherName: process.env.AZURE_SIGNING_PUBLISHER,
+      endpoint: process.env.AZURE_SIGNING_ENDPOINT,
+      codeSigningAccountName: process.env.AZURE_SIGNING_ACCOUNT,
+      certificateProfileName: process.env.AZURE_SIGNING_PROFILE,
+    }
+  : null;
+
+/** @type {import('electron-builder').Configuration} */
+module.exports = {
+  appId: 'dev.accountswitcher.claude', // must match APP_ID in src/shared/brand.ts
+  productName: PRODUCT_NAME,
+  executableName: ARTIFACT,
+  copyright: "Copyright (c) 2026 Nazrul Huda Sakib, Sakib's Sphere",
+  files: ['dist/**', 'package.json'],
+  extraResources: [{ from: 'resources/icons', to: 'icons' }],
+  directories: { output: 'release' },
+  asar: true,
+  // Lock down the Electron binary: it cannot be reused as a plain Node.js runtime,
+  // ignores NODE_OPTIONS and --inspect, and only runs its own integrity-checked app.asar.
+  electronFuses: {
+    runAsNode: false,
+    enableNodeOptionsEnvironmentVariable: false,
+    enableNodeCliInspectArguments: false,
+    enableEmbeddedAsarIntegrityValidation: true,
+    onlyLoadAppFromAsar: true,
+    enableCookieEncryption: true,
+  },
+
+  win: {
+    target: [{ target: 'nsis', arch: ['x64'] }],
+    icon: 'resources/icons/app.png',
+    legalTrademarks: 'Unofficial. Not affiliated with Anthropic. Claude is a trademark of Anthropic.',
+    requestedExecutionLevel: 'asInvoker',
+    azureSignOptions: azure,
+    signExts: ['.dll'],
+  },
+  nsis: {
+    oneClick: false,
+    perMachine: false,
+    allowElevation: true,
+    allowToChangeInstallationDirectory: true,
+    createDesktopShortcut: true,
+    createStartMenuShortcut: true,
+    shortcutName: PRODUCT_NAME,
+    runAfterFinish: true,
+    deleteAppDataOnUninstall: false,
+    // No auto-updater, so the elevation helper (an extra unsigned exe) is not needed.
+    packElevateHelper: false,
+    license: 'LICENSE',
+    include: 'build/installer.nsh',
+    // Brand sidebar on the welcome/finish pages instead of the generic default artwork.
+    installerSidebar: 'build/installerSidebar.bmp',
+    uninstallerSidebar: 'build/uninstallerSidebar.bmp',
+    artifactName: `${ARTIFACT}-Setup-\${version}.\${ext}`,
+    uninstallDisplayName: PRODUCT_NAME,
+  },
+
+  mac: {
+    target: [{ target: 'dmg', arch: ['x64', 'arm64'] }],
+    category: 'public.app-category.productivity',
+    icon: 'resources/icons/app.png',
+    hardenedRuntime: true,
+    artifactName: `${ARTIFACT}-\${version}-\${arch}.\${ext}`,
+  },
+
+  linux: {
+    target: ['AppImage', 'deb'],
+    category: 'Utility',
+    icon: 'resources/icons/app.png',
+    maintainer: "Nazrul Huda Sakib (Sakib's Sphere)",
+    synopsis: 'Keep several Claude accounts signed in and switch in one click',
+    artifactName: `${ARTIFACT}-\${version}-\${arch}.\${ext}`,
+  },
+};
