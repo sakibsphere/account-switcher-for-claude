@@ -1,5 +1,7 @@
 # Account Switcher for Claude
 
+**[Website and 75-second tour](https://account-switcher-website.vercel.app) · [Download](https://github.com/sakibsphere/account-switcher-for-claude/releases/latest)**
+
 Keep several Claude accounts signed in on one computer and switch between them in one click, the way browser profiles keep separate Gmail accounts apart. Accounts can run side by side, each in its own Claude window.
 
 > An unofficial, community tool. Not made by, endorsed by or affiliated with Anthropic. Claude is a trademark of Anthropic.
