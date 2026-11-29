@@ -33,6 +33,11 @@ jobs:
       - run: npm run check
       - run: npm run build
 
+      # One Retina-ready DMG background from the 1x and 2x PNGs (scripts/render-dmg.cjs).
+      - name: Prepare the DMG background
+        if: matrix.os == 'macos-latest'
+        run: tiffutil -cathidpicheck build/dmg-background.png build/dmg-background@2x.png -out build/dmg-background.tiff
+
       # Signing is optional: add these repository secrets to sign. Without them the
       # installers are built unsigned, which Windows Smart App Control and macOS Gatekeeper block.
       # A secret that is not set arrives as an empty string, which electron-builder would treat

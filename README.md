@@ -2,9 +2,9 @@
 
 **[Website and 75-second tour](https://claudeaccountswitcher.vercel.app) · [Download](https://github.com/sakibsphere/account-switcher-for-claude/releases/latest)**
 
-Keep several Claude accounts signed in on one computer and switch between them in one click, the way browser profiles keep separate Gmail accounts apart. Accounts can run side by side, each in its own Claude window.
+Created by **[Nazrul Huda Sakib](https://linkedin.com/in/sakibsphere)**, published by **[Sakib's Sphere](https://sakibsphere.com)**.
 
-> An unofficial, community tool. Not made by, endorsed by or affiliated with Anthropic. Claude is a trademark of Anthropic.
+Keep several Claude accounts signed in on one computer and switch between them in one click, the way browser profiles keep separate Gmail accounts apart. Accounts can run side by side, each in its own Claude window. Free and open source for Windows, macOS and Linux.
 
 ## Features
 
@@ -134,10 +134,23 @@ Write the notes in `release-notes/<tag>.md` (for example `release-notes/v0.1.3.m
 
 Options: Azure Artifact Signing (about US$10 a month; individuals are eligible in some countries, including Canada and the US), free signing for open-source projects through the SignPath Foundation, or an OV certificate from a certificate authority. macOS needs an Apple Developer account.
 
-## Credits
+## Author
 
-Made by **[Nazrul Huda Sakib](https://linkedin.com/in/sakibsphere)** · [Sakib's Sphere](https://sakibsphere.com). Font: [Geist](https://github.com/vercel/geist-font) (SIL Open Font License). Icons: [Lucide](https://lucide.dev) (ISC).
+Account Switcher for Claude was designed and built by **[Nazrul Huda Sakib](https://linkedin.com/in/sakibsphere)** and is published under his brand **[Sakib's Sphere](https://sakibsphere.com)**, which makes free, open-source tools. Its other project is [GBP Sphere](https://gbp-sphere.vercel.app), a free Google Business Profile audit tool.
+
+- Author: Nazrul Huda Sakib ([LinkedIn](https://linkedin.com/in/sakibsphere), [GitHub](https://github.com/sakibsphere))
+- Brand: Sakib's Sphere ([sakibsphere.com](https://sakibsphere.com))
+- Website: [claudeaccountswitcher.vercel.app](https://claudeaccountswitcher.vercel.app)
+- First public release: v0.1.0, 29 November 2026
+
+To cite it, use GitHub's **Cite this repository** button (from [CITATION.cff](CITATION.cff)).
+
+Third-party parts: font [Geist](https://github.com/vercel/geist-font) (SIL Open Font License), icons [Lucide](https://lucide.dev) (ISC).
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE). Copyright (c) 2026 Nazrul Huda Sakib (Sakib's Sphere) and contributors.
+
+You can use, change and redistribute this software, including commercially, as long as the copyright notice and the license text stay with every copy or substantial part of it. If you build on it, please say so and link back here.
+
+An unofficial, community tool. Not made by, endorsed by or affiliated with Anthropic. Claude is a trademark of Anthropic.

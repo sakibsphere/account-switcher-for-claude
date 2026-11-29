@@ -1,0 +1,28 @@
+cff-version: 1.2.0
+message: "If you use or build on this software, please cite it and keep the MIT copyright notice."
+type: software
+title: "Account Switcher for Claude"
+abstract: >-
+  Free, open-source desktop app for Windows, macOS and Linux that keeps several
+  Claude accounts signed in on one computer and switches between them in one click.
+  Each account is its own Claude desktop profile, so sign-ins are never read or copied.
+authors:
+  - given-names: "Nazrul Huda"
+    family-names: "Sakib"
+    alias: "sakibsphere"
+    affiliation: "Sakib's Sphere"
+    website: "https://linkedin.com/in/sakibsphere"
+  - name: "Sakib's Sphere"
+    website: "https://sakibsphere.com"
+repository-code: "https://github.com/sakibsphere/account-switcher-for-claude"
+url: "https://claudeaccountswitcher.vercel.app"
+license: MIT
+version: "0.1.3"
+date-released: "2026-11-29"
+keywords:
+  - claude
+  - claude-desktop
+  - account-switcher
+  - multi-account
+  - electron
+  - desktop-app

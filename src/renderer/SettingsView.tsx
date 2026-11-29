@@ -174,9 +174,25 @@ export function SettingsView({ snap, bridge, onBack, onChanged, onError }: Props
               {PRODUCT_NAME} <span className="muted">{snap.version}</span>
             </p>
             <p className="small">
-              Made by <strong>{AUTHOR_NAME}</strong> · {BRAND_NAME}
+              Made by{' '}
+              <button type="button" className="link" onClick={() => void bridge.openLink('author')}>
+                {AUTHOR_NAME}
+              </button>
+              {' · '}
+              <button type="button" className="link" onClick={() => void bridge.openLink('brand')}>
+                {BRAND_NAME}
+              </button>
             </p>
-            <p className="muted small">MIT License · open source</p>
+            <p className="muted small">
+              MIT License ·{' '}
+              <button type="button" className="link link--muted" onClick={() => void bridge.openLink('source')}>
+                Source on GitHub
+              </button>
+              {' · '}
+              <button type="button" className="link link--muted" onClick={() => void bridge.openLink('website')}>
+                Website
+              </button>
+            </p>
           </div>
         </div>
         <p className="muted small">

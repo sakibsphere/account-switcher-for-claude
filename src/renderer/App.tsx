@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AlertTriangle, ArrowUpCircle, Plus, Settings as SettingsIcon, X } from 'lucide-react';
 import { PROFILE_COLORS, type AppSnapshot, type ProfileColor, type ProfileView, type UpdateState } from '../shared/types';
-import { PRODUCT_NAME } from '../shared/brand';
+import { AUTHOR_NAME, BRAND_NAME, PRODUCT_NAME } from '../shared/brand';
 import { getBridge } from './bridge';
 import { AccountRow } from './AccountRow';
 import { ProfileEditor, type ProfileDraft } from './ProfileEditor';
@@ -245,6 +245,17 @@ export function App() {
               <kbd className="add__kbd">{snap.platform === 'darwin' ? '⌘N' : 'Ctrl+N'}</kbd>
             </button>
           </section>
+
+          <footer className="byline">
+            <span>Made by</span>
+            <button type="button" className="link" onClick={() => void bridge.openLink('author')}>
+              {AUTHOR_NAME}
+            </button>
+            <span aria-hidden="true">·</span>
+            <button type="button" className="link" onClick={() => void bridge.openLink('brand')}>
+              {BRAND_NAME}
+            </button>
+          </footer>
         </>
       )}
 

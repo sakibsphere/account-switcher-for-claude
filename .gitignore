@@ -7,3 +7,4 @@ release/
 # Local tooling and generated previews
 .claude/
 build/installer-sidebar-preview.png
+build/dmg-background.tiff

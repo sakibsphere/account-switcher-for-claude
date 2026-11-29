@@ -1,4 +1,5 @@
 import type { ActionResult, AppSnapshot, SwitcherApi, Profile, UpdateState } from '../shared/types';
+import { LINKS } from '../shared/brand';
 
 declare global {
   interface Window {
@@ -103,6 +104,11 @@ function createDevBridge(): SwitcherApi {
     onUpdateState() {
       return () => {};
     },
+    async openLink(key) {
+      // Browser preview: open the same fixed address in a new tab.
+      window.open(LINKS[key], '_blank', 'noopener');
+      return { ok: true, value: undefined };
+    },
   };
 }
 
@@ -140,6 +146,7 @@ function guarded(api: SwitcherApi): SwitcherApi {
       api.checkForUpdates().catch((): UpdateState => ({ status: 'error', message: 'The update check failed. Try again later.' })),
     installUpdate: wrap(api.installUpdate),
     onUpdateState: (listener) => api.onUpdateState(listener),
+    openLink: wrap(api.openLink),
   };
 }
 

@@ -95,6 +95,9 @@ module.exports = {
     ],
     category: 'public.app-category.productivity',
     icon: 'resources/icons/app.png',
+    // Mac apps are named like products ("Account Switcher for Claude.app"), not like files;
+    // this is also the name macOS shows in Finder, the Dock and its security prompts.
+    executableName: PRODUCT_NAME,
     minimumSystemVersion: '12.0',
     // "-" is ad-hoc signing (see macDeveloperId above). Hardened runtime needs a real
     // Team ID: with ad-hoc signing its library validation would refuse Electron's frameworks.
@@ -105,6 +108,15 @@ module.exports = {
   dmg: {
     title: PRODUCT_NAME,
     artifactName: `${ARTIFACT}-mac.\${ext}`,
+    // Branded window with the drag arrow, the one-time "Open Anyway" steps and the credit
+    // (scripts/render-dmg.cjs). The release workflow makes the Retina .tiff from the PNGs.
+    background: 'build/dmg-background.tiff',
+    iconSize: 96,
+    window: { width: 660, height: 440 },
+    contents: [
+      { x: 170, y: 190, type: 'file' },
+      { x: 490, y: 190, type: 'link', path: '/Applications' },
+    ],
   },
 
   linux: {

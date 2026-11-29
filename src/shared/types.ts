@@ -3,6 +3,7 @@
  * Keep this file free of runtime imports so the sandboxed preload can use it
  * with `import type` only.
  */
+import type { LinkKey } from './brand';
 
 /** Avatar background colors, tuned to sit with Claude's warm palette. */
 export const PROFILE_COLORS = [
@@ -148,4 +149,6 @@ export interface SwitcherApi {
   installUpdate(): Promise<ActionResult>;
   /** Subscribe to updater changes; returns an unsubscribe function. */
   onUpdateState(listener: (state: UpdateState) => void): () => void;
+  /** Open one of the fixed credit links (see LINKS in brand.ts) in the default browser. */
+  openLink(key: LinkKey): Promise<ActionResult>;
 }

@@ -45,10 +45,12 @@ const sidebarHtml = `<html><head><style>
   h1 { margin: 0; font-size: 34px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.1; }
   p { margin: 8px 0 0; font-size: 22px; color: #73726C; }
   .foot { margin-top: auto; padding: 0 30px 30px; font-size: 17px; color: #73726C; line-height: 1.35; }
+  .by { margin: 0 0 14px; font-size: 18px; line-height: 1.35; color: #3D3C39; }
+  .by b { color: #1F1E1D; font-weight: 650; }
 </style></head><body>
   <div class="top"><img src="data:image/svg+xml;base64,${Buffer.from(cleanLogo).toString('base64')}"></div>
   <div class="text"><h1>Account Switcher</h1><p>for Claude</p></div>
-  <div class="foot">Unofficial and open source.<br>Not affiliated with Anthropic.</div>
+  <div class="foot"><p class="by">Made by<br><b>Nazrul Huda Sakib</b><br>Sakib's Sphere</p>Open source, unofficial.<br>Not affiliated with Anthropic.</div>
 </body></html>`;
 
 /** 24-bit bottom-up BMP from a NativeImage (toBitmap gives BGRA on Windows). */

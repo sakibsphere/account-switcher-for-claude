@@ -20,6 +20,7 @@ const api: SwitcherApi = {
   getUpdateState: () => ipcRenderer.invoke('switcher:update-state'),
   checkForUpdates: () => ipcRenderer.invoke('switcher:check-updates'),
   installUpdate: () => ipcRenderer.invoke('switcher:install-update'),
+  openLink: (key) => ipcRenderer.invoke('switcher:open-link', key),
   onUpdateState: (listener) => {
     // Hand the renderer only the state, never the IPC event object.
     const handler = (_event: Electron.IpcRendererEvent, state: UpdateState) => listener(state);

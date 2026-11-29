@@ -16,7 +16,7 @@ import {
 } from 'electron';
 import { ProfileStore } from '../core/store';
 import { profilesRootFor } from '../core/platform';
-import { APP_ID, PRODUCT_NAME, SHORT_NAME } from '../shared/brand';
+import { APP_ID, LINKS, PRODUCT_NAME, SHORT_NAME, type LinkKey } from '../shared/brand';
 import { SwitcherService } from './service';
 import { currentOs, nodeLockProbe, nodePlatformEnv, nodeStoreFs } from './adapters';
 import fs from 'node:fs';
@@ -187,6 +187,12 @@ function registerIpc(): void {
   handle('switcher:update-state', () => updater.current);
   handle('switcher:check-updates', () => updater.check());
   handle('switcher:install-update', () => updater.install());
+  handle('switcher:open-link', async (key: unknown) => {
+    // Only the fixed credit links; the renderer sends a key, never an address.
+    if (typeof key !== 'string' || !Object.hasOwn(LINKS, key)) return { ok: false as const, error: 'Unknown link.' };
+    await shell.openExternal(LINKS[key as LinkKey]);
+    return { ok: true as const, value: undefined };
+  });
   handle('switcher:choose-claude-path', async () => {
     const os = currentOs();
     const options: Electron.OpenDialogOptions = {
