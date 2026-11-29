@@ -23,10 +23,12 @@ Download the installer for your system from the [Releases](../../releases) page:
 | System | File | Notes |
 | --- | --- | --- |
 | Windows | `Account-Switcher-for-Claude-Setup.exe` | Choose the install folder. Desktop and Start menu shortcuts are created. |
-| macOS | `Account-Switcher-for-Claude-mac-<arch>.dmg` | `arm64` for Apple silicon, `x64` for Intel. Drag it into Applications. |
+| macOS | `Account-Switcher-for-Claude-mac.dmg` | One download for Apple silicon and Intel (macOS 12 or later). Drag it into Applications. |
 | Linux | `Account-Switcher-for-Claude-linux-<arch>.AppImage` or `.deb` | AppImage runs anywhere and updates itself; `.deb` is for Debian and Ubuntu. |
 
-File names carry no version number, so `https://github.com/sakibsphere/account-switcher-for-claude/releases/latest/download/Account-Switcher-for-Claude-Setup.exe` always downloads the newest Windows installer.
+File names carry no version number, so `https://github.com/sakibsphere/account-switcher-for-claude/releases/latest/download/Account-Switcher-for-Claude-Setup.exe` (Windows) and `.../Account-Switcher-for-Claude-mac.dmg` (macOS) always download the newest build.
+
+**First launch on macOS.** The app is not notarized by Apple yet (that needs a paid Apple Developer account), so the first time you open it macOS says it can't verify the app. Click **Done**, then open **System Settings > Privacy & Security**, scroll down and click **Open Anyway** next to Account Switcher for Claude, and confirm. macOS remembers this, so it opens normally from then on. If you prefer Terminal, `xattr -dr com.apple.quarantine "/Applications/Account Switcher for Claude.app"` does the same.
 
 After installing, the app **starts with your computer** and waits in the tray (the menu bar on macOS). You can turn this off in Settings. It also respects your choice if you switch it off in Task Manager > Startup apps or macOS Login Items.
 

@@ -63,6 +63,25 @@ jobs:
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
           CSC_IDENTITY_AUTO_DISCOVERY: ${{ secrets.CSC_LINK != '' }}
 
+      # A Mac build with a broken signature installs fine but macOS calls it "damaged".
+      # Check the signature of every binary, that both architectures are inside, and that
+      # the app actually starts and stays up.
+      - name: Verify the macOS app
+        if: matrix.os == 'macos-latest'
+        shell: bash
+        run: |
+          APP="$(ls -d release/mac-universal/*.app | head -n 1)"
+          echo "Checking $APP"
+          codesign --verify --deep --strict --verbose=2 "$APP"
+          codesign -dv "$APP" 2>&1 | grep -E 'Signature|TeamIdentifier|flags'
+          BIN="$APP/Contents/MacOS/$(/usr/libexec/PlistBuddy -c 'Print CFBundleExecutable' "$APP/Contents/Info.plist")"
+          lipo -archs "$BIN" | tee /dev/stderr | grep -q 'x86_64 arm64'
+          "$BIN" & PID=$!
+          sleep 15
+          if ! kill -0 "$PID" 2>/dev/null; then echo "The app exited during startup"; exit 1; fi
+          kill "$PID"
+          echo "macOS app is signed, universal and starts"
+
       - name: Build Claude extension
         if: matrix.os == 'ubuntu-latest'
         run: npm run extension

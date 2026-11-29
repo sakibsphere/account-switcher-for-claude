@@ -12,6 +12,14 @@
 const PRODUCT_NAME = 'Account Switcher for Claude';
 const ARTIFACT = 'Account-Switcher-for-Claude';
 
+// macOS: with a Developer ID certificate (CSC_LINK plus APPLE_ID, APPLE_APP_SPECIFIC_PASSWORD
+// and APPLE_TEAM_ID for notarization) the app is signed, hardened and notarized, and opens
+// with a normal double-click. Without one it is ad-hoc signed. That matters: the fuses below
+// rewrite the Electron binary, and an unsigned or broken signature makes macOS on Apple
+// silicon call the app "damaged" and offer only "Move to Trash". An ad-hoc signed app opens
+// after a one-time "Open Anyway" in System Settings > Privacy & Security.
+const macDeveloperId = Boolean(process.env.CSC_LINK || process.env.CSC_NAME);
+
 const azure = process.env.AZURE_SIGNING_ENDPOINT
   ? {
       publisherName: process.env.AZURE_SIGNING_PUBLISHER,
@@ -44,6 +52,8 @@ module.exports = {
     enableEmbeddedAsarIntegrityValidation: true,
     onlyLoadAppFromAsar: true,
     enableCookieEncryption: true,
+    // Re-sign (ad-hoc) after flipping fuses so the binary's signature stays valid on macOS.
+    resetAdHocDarwinSignature: !macDeveloperId,
   },
 
   win: {
@@ -76,15 +86,25 @@ module.exports = {
   },
 
   mac: {
-    // The zip carries the update feed (latest-mac.yml) the app checks for new versions.
+    // One universal build runs natively on Apple silicon and Intel, so there is a single
+    // download with a fixed name the website can link to. The zip carries the update feed
+    // (latest-mac.yml) the app checks for new versions.
     target: [
-      { target: 'dmg', arch: ['x64', 'arm64'] },
-      { target: 'zip', arch: ['x64', 'arm64'] },
+      { target: 'dmg', arch: ['universal'] },
+      { target: 'zip', arch: ['universal'] },
     ],
     category: 'public.app-category.productivity',
     icon: 'resources/icons/app.png',
-    hardenedRuntime: true,
-    artifactName: `${ARTIFACT}-mac-\${arch}.\${ext}`,
+    minimumSystemVersion: '12.0',
+    // "-" is ad-hoc signing (see macDeveloperId above). Hardened runtime needs a real
+    // Team ID: with ad-hoc signing its library validation would refuse Electron's frameworks.
+    identity: macDeveloperId ? undefined : '-',
+    hardenedRuntime: macDeveloperId,
+    artifactName: `${ARTIFACT}-mac.\${ext}`,
+  },
+  dmg: {
+    title: PRODUCT_NAME,
+    artifactName: `${ARTIFACT}-mac.\${ext}`,
   },
 
   linux: {

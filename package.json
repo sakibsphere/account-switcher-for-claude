@@ -1,7 +1,7 @@
 {
   "name": "account-switcher-for-claude",
   "productName": "Account Switcher for Claude",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Unofficial account switcher for the Claude desktop app: keep several Claude accounts signed in and switch in one click.",
   "author": "Nazrul Huda Sakib (Sakib's Sphere)",
   "license": "MIT",
