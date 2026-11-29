@@ -24,8 +24,8 @@ jobs:
             args: --linux
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
           cache: npm
@@ -35,8 +35,17 @@ jobs:
 
       # Signing is optional: add these repository secrets to sign. Without them the
       # installers are built unsigned, which Windows Smart App Control and macOS Gatekeeper block.
+      # A secret that is not set arrives as an empty string, which electron-builder would treat
+      # as a certificate path, so empty signing variables are removed before the build.
       - name: Build installers
-        run: npx electron-builder --config electron-builder.config.cjs ${{ matrix.args }} --publish never
+        shell: bash
+        run: |
+          for v in CSC_LINK CSC_KEY_PASSWORD APPLE_ID APPLE_APP_SPECIFIC_PASSWORD APPLE_TEAM_ID \
+                   AZURE_SIGNING_ENDPOINT AZURE_SIGNING_ACCOUNT AZURE_SIGNING_PROFILE AZURE_SIGNING_PUBLISHER \
+                   AZURE_TENANT_ID AZURE_CLIENT_ID AZURE_CLIENT_SECRET; do
+            if [ -z "${!v}" ]; then unset "$v"; fi
+          done
+          npx electron-builder --config electron-builder.config.cjs ${{ matrix.args }} --publish never
         env:
           # Windows: Azure Artifact Signing (preferred) ...
           AZURE_SIGNING_ENDPOINT: ${{ secrets.AZURE_SIGNING_ENDPOINT }}
@@ -60,7 +69,7 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: lanes-${{ matrix.os }}
+          name: account-switcher-${{ matrix.os }}
           if-no-files-found: error
           path: |
             release/*.exe
