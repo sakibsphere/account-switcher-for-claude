@@ -8,3 +8,14 @@ release/
 .claude/
 build/installer-sidebar-preview.png
 build/dmg-background.tiff
+
+# Environment variables and secrets
+.env
+.env.local
+.env.*.local
+*.env
+
+
+
+
+
