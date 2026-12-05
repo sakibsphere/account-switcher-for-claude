@@ -14,8 +14,5 @@ build/dmg-background.tiff
 .env.local
 .env.*.local
 *.env
-
-
-
-
-
+test-results/
+coverage/

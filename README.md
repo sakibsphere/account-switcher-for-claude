@@ -18,15 +18,15 @@ Keep several Claude accounts signed in on one computer and switch between them i
 
 ## Install
 
-Download the installer for your system from the [Releases](../../releases) page:
+Download the installer for your system. Each link always gets the newest build:
 
-| System | File | Notes |
+| System | Download | Notes |
 | --- | --- | --- |
-| Windows | `Account-Switcher-for-Claude-Setup.exe` | Choose the install folder. Desktop and Start menu shortcuts are created. |
-| macOS | `Account-Switcher-for-Claude-mac.dmg` | One download for Apple silicon and Intel (macOS 12 or later). Drag it into Applications. |
-| Linux | `Account-Switcher-for-Claude-linux-<arch>.AppImage` or `.deb` | AppImage runs anywhere and updates itself; `.deb` is for Debian and Ubuntu. |
+| Windows | [Account-Switcher-for-Claude-Setup.exe](https://github.com/sakibsphere/account-switcher-for-claude/releases/latest/download/Account-Switcher-for-Claude-Setup.exe) | Choose the install folder. Desktop and Start menu shortcuts are created. |
+| macOS | [Account-Switcher-for-Claude-mac.dmg](https://github.com/sakibsphere/account-switcher-for-claude/releases/latest/download/Account-Switcher-for-Claude-mac.dmg) | One download for Apple silicon and Intel (macOS 12 or later). Drag it into Applications. |
+| Linux | [AppImage](https://github.com/sakibsphere/account-switcher-for-claude/releases/latest/download/Account-Switcher-for-Claude-linux-x86_64.AppImage) or [.deb](https://github.com/sakibsphere/account-switcher-for-claude/releases/latest/download/Account-Switcher-for-Claude-linux-amd64.deb) | AppImage runs anywhere and updates itself; `.deb` is for Debian and Ubuntu. |
 
-File names carry no version number, so `https://github.com/sakibsphere/account-switcher-for-claude/releases/latest/download/Account-Switcher-for-Claude-Setup.exe` (Windows) and `.../Account-Switcher-for-Claude-mac.dmg` (macOS) always download the newest build.
+Older versions and release notes are on the [Releases](https://github.com/sakibsphere/account-switcher-for-claude/releases) page.
 
 **First launch on macOS.** The app is not notarized by Apple yet (that needs a paid Apple Developer account), so the first time you open it macOS says it can't verify the app. Click **Done**, then open **System Settings > Privacy & Security**, scroll down and click **Open Anyway** next to Account Switcher for Claude, and confirm. macOS remembers this, so it opens normally from then on. If you prefer Terminal, `xattr -dr com.apple.quarantine "/Applications/Account Switcher for Claude.app"` does the same.
 
